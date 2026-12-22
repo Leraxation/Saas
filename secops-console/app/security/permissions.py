@@ -55,3 +55,8 @@ def has_permission(role: str | None, permission: str) -> bool:
 def requires_mfa(role: str | None) -> bool:
     """Return whether MFA is mandatory. Unknown roles get the stricter answer."""
     return role in _MFA_REQUIRED or role not in ROLE_PERMISSIONS
+
+
+def roles_holding(permission: Permission) -> list[str]:
+    """Return every role that holds a permission."""
+    return [str(role) for role, held in ROLE_PERMISSIONS.items() if permission in held]

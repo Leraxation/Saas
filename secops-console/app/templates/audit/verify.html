@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}Chain verification{% endblock %}
+{% block content %}
+<h1>Chain verification</h1>
+{% if result.ok %}
+<p class="notice" role="status">The log is intact. All {{ result.checked }} entries match their hashes, and none are missing.</p>
+{% else %}
+<div class="alert" role="alert">
+  <p><strong>The log is broken at entry {{ result.broken_id }}.</strong></p>
+  <p>Reason: {{ result.reason }}. The {{ result.checked }} entries before it match. Treat everything from this entry on as unreliable.</p>
+</div>
+{% endif %}
+<p>This check was recorded in the log.</p>
+<p><a href="/audit">Back to the audit log</a></p>
+{% endblock %}

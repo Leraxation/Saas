@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>Audit log</h1>
+  {% if principal.can("audit:verify") %}
+  <form method="post" action="/audit/verify">{{ ui.csrf(csrf_token) }}<button>Verify chain</button></form>
+  {% endif %}
+</div>
+<form class="filters" role="search">
+  <label>Actor email or ID <input type="search" name="actor" value="{{ query.actor or "" }}" maxlength="200"></label>
+  <label>Action <select name="action"><option value="">Any</option>{% for action in actions %}<option value="{{ action }}"{% if action == query.action %} selected{% endif %}>{{ action }}</option>{% endfor %}</select></label>
+  <label>Outcome <select name="outcome">{{ ui.options(outcomes, query.outcome, "Any") }}</select></label>
+  <label>From, UTC <input type="date" name="date_from" value="{{ query.date_from or "" }}"></label>
+  <label>To, UTC <input type="date" name="date_to" value="{{ query.date_to or "" }}"></label>
+  <button class="quiet">Filter</button>
+</form>
+{% if principal.can("audit:export") %}
+<p class="actions">Export these results:
+  {% for format in ("csv", "json") %}
+  <a href="{{ with_query(request, "/audit/export", format=format, through=through) }}">{{ format | upper }}</a>
+  <a href="{{ with_query(request, "/audit/export/checksum", format=format, through=through) }}">{{ format | upper }} checksum</a>
+  {% endfor %}
+</p>
+{% endif %}
+<div class="scroll"><table>
+  <thead><tr>
+    <th scope="col" aria-sort="{{ query.direction }}ending"><a href="{{ with_query(request, direction="asc" if query.direction == "desc" else "desc", page=1) }}">ID <span aria-hidden="true">{{ "↓" if query.direction == "desc" else "↑" }}</span></a></th>
+    <th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Outcome</th><th scope="col">Source</th><th scope="col">Hash</th>
+  </tr></thead>
+  <tbody>
+  {% for entry in page.items %}
+  <tr>
+    <td class="num">{{ entry.id }}</td>
+    <td>{{ ui.time(entry.timestamp) }}</td>
+    <td>{{ emails.get(entry.actor_id, "") }} <span class="tag">{{ entry.actor_role }}</span></td>
+    <td class="mono">{{ entry.action }}</td>
+    <td class="mono wrap">{{ entry.target_type or "" }} {{ entry.target_id or "" }}</td>
+    <td><span class="tag{% if entry.outcome != "success" %} high{% endif %}">{{ entry.outcome | capitalize }}</span></td>
+    <td class="mono">{{ entry.source_ip or "" }}</td>
+    <td class="mono" title="{{ entry.hash }}">{{ entry.hash[:12] }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="empty">No entries match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ ui.pager(request, page) }}
+{% endblock %}

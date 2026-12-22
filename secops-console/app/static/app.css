@@ -75,3 +75,4 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .timeline p { margin: .25rem 0 0; }
 .qr svg { display: block; width: 13rem; height: auto; }
 .token { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+select.fit { width: auto; }

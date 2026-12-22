@@ -5,7 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 from types import MappingProxyType
 
-from sqlalchemy import CheckConstraint, Column, ForeignKey, String, Table, Text
+from sqlalchemy import CheckConstraint, Column, Float, ForeignKey, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.clock import utcnow
@@ -112,7 +112,7 @@ class Finding(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
     title: Mapped[str] = mapped_column(String(200))
-    severity: Mapped[float]
+    severity: Mapped[float] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(20), default=FindingStatus.OPEN, index=True)
     description: Mapped[str] = mapped_column(Text)
     evidence_notes: Mapped[str] = mapped_column(Text)

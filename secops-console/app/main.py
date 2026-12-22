@@ -13,13 +13,20 @@ from starlette.exceptions import HTTPException
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, check_audit_privileges
 from app.middleware import handle_request
-from app.routers import assets, auth, findings, incidents
+from app.routers import admin, assets, audit, auth, findings, incidents
 from app.security.audit import AuditTrail
 from app.security.guards import PUBLIC, SignedIn, SignInRequired, assert_every_route_is_guarded
 from app.security.redaction import configure_logging
 from app.web import ROOT, error_page, redirect
 
-ROUTERS = (auth.router, assets.router, findings.router, incidents.router)
+ROUTERS = (
+    auth.router,
+    assets.router,
+    findings.router,
+    incidents.router,
+    audit.router,
+    admin.router,
+)
 
 
 def health() -> PlainTextResponse:

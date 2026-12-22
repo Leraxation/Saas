@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1>Users</h1>
+<form method="post" action="/admin/users" class="filters">
+  {{ ui.csrf(csrf_token) }}
+  <label>New user's email <input type="email" name="email" maxlength="254" required></label>
+  <label>Role <select name="role">{{ ui.options(roles, "analyst") }}</select></label>
+  <button>Create user</button>
+</form>
+<h2>All users</h2>
+<form class="filters" role="search">
+  <label>Email <input type="search" name="q" value="{{ query.q or "" }}" maxlength="200"></label>
+  <label>Role <select name="role">{{ ui.options(roles, query.role, "Any") }}</select></label>
+  <label>Status <select name="status">{{ ui.options(("active", "inactive"), query.status, "Any") }}</select></label>
+  <button class="quiet">Filter</button>
+</form>
+<div class="scroll"><table>
+  <thead><tr>
+    {{ ui.sort_header(request, query, "email", "Email") }}
+    {{ ui.sort_header(request, query, "role", "Role") }}
+    <th scope="col">Status</th>
+    <th scope="col">MFA</th>
+    {{ ui.sort_header(request, query, "created", "Created") }}
+    <th scope="col">Change</th>
+  </tr></thead>
+  <tbody>
+  {% for user in page.items %}
+  <tr>
+    <td>{{ user.email }}</td>
+    <td>{{ user.role | capitalize }}</td>
+    <td>{% if not user.is_active %}Deactivated{% elif user.password_hash %}Active{% else %}Invited{% endif %}</td>
+    <td>{{ "On" if user.mfa_enabled else "Off" }}</td>
+    <td>{{ ui.time(user.created_at) }}</td>
+    <td>{% if user.is_active %}<div class="actions">
+      <form method="post" action="/admin/users/{{ user.id }}" class="actions">{{ ui.csrf(csrf_token) }}
+        <select name="role" aria-label="Role for {{ user.email }}" class="fit">{{ ui.options(roles, user.role) }}</select>
+        <button class="quiet">Save role</button>
+      </form>
+      <form method="post" action="/admin/users/{{ user.id }}/deactivate" data-confirm="Deactivate {{ user.email }}? This cannot be undone here.">{{ ui.csrf(csrf_token) }}<button class="danger">Deactivate</button></form>
+    </div>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty">No users match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ ui.pager(request, page) }}
+{% endblock %}

@@ -20,15 +20,18 @@ NAVIGATION: tuple[tuple[str, str, Permission], ...] = (
     ("Assets", "/assets", Permission.ASSETS_READ),
     ("Findings", "/findings", Permission.FINDINGS_READ),
     ("Incidents", "/incidents", Permission.INCIDENTS_READ),
+    ("Audit log", "/audit", Permission.AUDIT_READ),
+    ("Users", "/admin/users", Permission.USERS_MANAGE),
+    ("Settings", "/admin/settings", Permission.SYSTEM_SETTINGS),
 )
 
 templates = Jinja2Templates(directory=ROOT / "templates")
 templates.env.globals["navigation"] = NAVIGATION
 
 
-def _with_query(request: Request, **changes: object) -> str:
-    """Return the current address with some query parameters changed."""
-    return f"{request.url.path}?{request.url.include_query_params(**changes).query}"
+def _with_query(request: Request, path: str | None = None, **changes: object) -> str:
+    """Return an address with the current query, after changing some parameters."""
+    return f"{path or request.url.path}?{request.url.include_query_params(**changes).query}"
 
 
 def _format_utc(moment: datetime) -> str:
