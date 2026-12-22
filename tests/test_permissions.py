@@ -25,9 +25,14 @@ def test_auditor_is_read_only():
     assert all(p.endswith(":read") for p in ROLE_PERMISSIONS["auditor"])
 
 
-@pytest.mark.parametrize("user", [{}, {"role": None}, {"role": "unknown"}, {"role": "Admin"}])
-def test_missing_or_unknown_roles_are_denied(user):
+@pytest.mark.parametrize(
+    "user",
+    [None, "admin", {}, {"role": None}, {"role": "unknown"}, {"role": "Admin"}, {"role": ["admin"]}, {"role": {}}],
+)
+def test_missing_or_malformed_users_and_roles_are_denied(user):
     assert not has_permission(user, "data:read")
+    with pytest.raises(PermissionDenied):
+        require("data:read")(lambda user: "secret")(user)
 
 
 def test_unknown_permission_is_denied():

@@ -11,15 +11,17 @@ class PermissionDenied(Exception):
     pass
 
 def has_permission(user: dict, permission: str) -> bool:
-    """Deny by default: unknown roles or missing permissions return False."""
-    return permission in ROLE_PERMISSIONS.get(user.get("role"), set())
+    """Deny by default: missing users, malformed or unknown roles, and missing permissions return False."""
+    role = user.get("role") if isinstance(user, dict) else None
+    return isinstance(role, str) and permission in ROLE_PERMISSIONS.get(role, set())
 
 def require(permission: str):
     def decorator(func):
         @wraps(func)
         def wrapper(user, *args, **kwargs):
             if not has_permission(user, permission):
-                raise PermissionDenied(f"{user.get('name')} lacks '{permission}'")
+                name = user.get("name") if isinstance(user, dict) else None
+                raise PermissionDenied(f"{name} lacks '{permission}'")
             return func(user, *args, **kwargs)
         return wrapper
     return decorator
