@@ -39,7 +39,7 @@ def _decrypt(settings: Settings, user: User) -> str:
 def qr_svg(secret: str, email: str) -> str:
     """Return an inline SVG QR code for authenticator apps."""
     uri = pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name=ISSUER)
-    return segno.make(uri).svg_inline(scale=5, dark="#000", light="#fff")
+    return segno.make(uri).svg_inline(omitsize=True, dark="#000", light="#fff")
 
 
 def accept_code(db: Session, settings: Settings, user: User, code: str) -> bool:
