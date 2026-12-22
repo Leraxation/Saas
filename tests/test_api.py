@@ -1,6 +1,7 @@
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import jwt
 import pytest
@@ -253,6 +254,13 @@ def test_database_refuses_to_change_the_log(app, client, sql):
     ):
         conn.execute(sql)
     assert read_log(app) == before
+
+
+def test_existing_database_file_is_made_private(app):
+    path = Path(app.state.db_path)
+    path.chmod(0o644)
+    create_app(str(path), SECRET)
+    assert path.stat().st_mode & 0o777 == 0o600
 
 
 def test_log_survives_a_restart_and_the_chain_continues(app, client):

@@ -46,7 +46,9 @@ def transaction(path):
 
 
 def init_db(path):
-    Path(path).touch(mode=0o600)  # holds password hashes, so only the owner may read it
+    # The file holds password hashes and the audit log, so only its owner may read it.
+    Path(path).touch(mode=0o600)
+    Path(path).chmod(0o600)  # touch leaves the mode of an existing file unchanged
     conn = sqlite3.connect(path, timeout=10)
     try:
         conn.executescript(SCHEMA)
