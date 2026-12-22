@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Incidents{% endblock %}
+{% block content %}
+<div class="head"><h1>Incidents</h1>{% if principal.can("incidents:write") %}<a class="button" href="/incidents/new">Open incident</a>{% endif %}</div>
+<form class="filters" role="search">
+  <label>Title <input type="search" name="q" value="{{ query.q or "" }}" maxlength="200"></label>
+  <label>Severity <select name="severity">{{ ui.options(levels, query.severity, "Any") }}</select></label>
+  <label>Status <select name="status">{{ ui.options(statuses, query.status, "Any") }}</select></label>
+  <button class="quiet">Filter</button>
+</form>
+<div class="scroll"><table>
+  <thead><tr>
+    {{ ui.sort_header(request, query, "title", "Title") }}
+    {{ ui.sort_header(request, query, "severity", "Severity") }}
+    {{ ui.sort_header(request, query, "status", "Status") }}
+    {{ ui.sort_header(request, query, "created", "Opened") }}
+    {{ ui.sort_header(request, query, "updated", "Updated") }}
+  </tr></thead>
+  <tbody>
+  {% for incident in page.items %}
+  <tr>
+    <td><a href="/incidents/{{ incident.id }}">{{ incident.title }}</a></td>
+    <td>{{ ui.level(incident.severity) }}</td>
+    <td>{{ incident.status | capitalize }}</td>
+    <td>{{ ui.time(incident.created_at) }}</td>
+    <td>{{ ui.time(incident.updated_at) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="empty">No incidents match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ ui.pager(request, page) }}
+{% endblock %}

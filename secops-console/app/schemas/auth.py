@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, SecretStr
 
+from app.schemas.common import CleanText
 from app.security.passwords import MAX_LENGTH
 
 Password = Annotated[SecretStr, Field(min_length=1, max_length=MAX_LENGTH)]
@@ -13,7 +14,7 @@ Code = Annotated[str, Field(min_length=6, max_length=10)]
 class LoginForm(BaseModel):
     """Email and password."""
 
-    email: Annotated[str, Field(min_length=1, max_length=254)]
+    email: Annotated[CleanText, Field(min_length=1, max_length=254)]
     password: Password
 
 

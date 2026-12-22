@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Findings{% endblock %}
+{% block content %}
+<div class="head"><h1>Findings</h1>{% if principal.can("findings:write") %}<a class="button" href="/findings/new">Add finding</a>{% endif %}</div>
+<form class="filters" role="search">
+  <label>Title <input type="search" name="q" value="{{ query.q or "" }}" maxlength="200"></label>
+  <label>Status <select name="status">{{ ui.options(statuses, query.status, "Any") }}</select></label>
+  <label>Lowest severity <input type="number" name="min_severity" min="0" max="10" step="0.1" value="{{ query.min_severity if query.min_severity is not none }}"></label>
+  {% if query.asset_id %}<input type="hidden" name="asset_id" value="{{ query.asset_id }}">{% endif %}
+  <button class="quiet">Filter</button>
+</form>
+<div class="scroll"><table>
+  <thead><tr>
+    {{ ui.sort_header(request, query, "title", "Title") }}
+    {{ ui.sort_header(request, query, "asset", "Asset") }}
+    {{ ui.sort_header(request, query, "severity", "Severity") }}
+    {{ ui.sort_header(request, query, "status", "Status") }}
+    {{ ui.sort_header(request, query, "updated", "Updated") }}
+  </tr></thead>
+  <tbody>
+  {% for finding in page.items %}
+  <tr>
+    <td><a href="/findings/{{ finding.id }}">{{ finding.title }}</a></td>
+    <td><a href="/assets/{{ finding.asset_id }}">{{ finding.asset.name }}</a></td>
+    <td>{{ ui.score(finding) }}</td>
+    <td>{{ finding.status | capitalize }}</td>
+    <td>{{ ui.time(finding.updated_at) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="empty">No findings match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ ui.pager(request, page) }}
+{% endblock %}

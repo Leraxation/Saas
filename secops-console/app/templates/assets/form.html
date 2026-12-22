@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% set heading = "Edit " ~ asset.name if asset else "Add asset" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" action="/assets{% if asset %}/{{ asset.id }}{% endif %}" class="stack">
+  {{ ui.csrf(csrf_token) }}
+  <label>Name <input name="name" value="{{ asset.name if asset }}" maxlength="200" required></label>
+  <label>Owner <input name="owner" value="{{ asset.owner if asset }}" maxlength="200" required></label>
+  <div class="pair">
+    <label>Criticality <select name="criticality">{{ ui.options(levels, asset.criticality if asset else "medium") }}</select></label>
+    <label>Environment <select name="environment">{{ ui.options(environments, asset.environment if asset else "production") }}</select></label>
+  </div>
+  <label>Tags, separated by commas <input name="tags" value="{{ asset.tags | map(attribute="name") | join(", ") if asset }}" maxlength="1200"></label>
+  <div class="actions"><button>Save asset</button><a href="/assets{% if asset %}/{{ asset.id }}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

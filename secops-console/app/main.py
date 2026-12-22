@@ -7,18 +7,19 @@ from fastapi import Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
 from app.config import Settings, get_settings
 from app.db import build_engine, build_session_factory, check_audit_privileges
 from app.middleware import handle_request
-from app.routers import auth
+from app.routers import assets, auth, findings, incidents
 from app.security.audit import AuditTrail
 from app.security.guards import PUBLIC, SignedIn, SignInRequired, assert_every_route_is_guarded
 from app.security.redaction import configure_logging
 from app.web import ROOT, error_page, redirect
 
-ROUTERS = (auth.router,)
+ROUTERS = (auth.router, assets.router, findings.router, incidents.router)
 
 
 def health() -> PlainTextResponse:
@@ -28,7 +29,7 @@ def health() -> PlainTextResponse:
 
 def home() -> Response:
     """Send signed-in users to their start page."""
-    return redirect("/account")
+    return redirect("/assets")
 
 
 def _sign_in_required(request: Request, error: SignInRequired) -> Response:
@@ -42,6 +43,10 @@ def _http_error(request: Request, error: HTTPException) -> Response:
     response = error_page(request, error.status_code, detail)
     response.headers.update(error.headers or {})
     return response
+
+
+def _conflict(request: Request, _error: IntegrityError) -> Response:
+    return error_page(request, 409)
 
 
 def _invalid_input(request: Request, error: RequestValidationError) -> Response:
@@ -71,6 +76,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.middleware("http")(handle_request)
     app.add_exception_handler(SignInRequired, _sign_in_required)
     app.add_exception_handler(HTTPException, _http_error)
+    app.add_exception_handler(IntegrityError, _conflict)
     app.add_exception_handler(RequestValidationError, _invalid_input)
     app.add_api_route("/healthz", health, dependencies=[Depends(PUBLIC)])
     app.add_api_route("/", home, dependencies=[Depends(SignedIn())])

@@ -1,6 +1,7 @@
 """Shared helpers for rendering pages and errors."""
 
 import secrets
+from datetime import datetime
 from http import HTTPStatus
 from pathlib import Path
 
@@ -15,10 +16,27 @@ from app.security.permissions import Permission
 
 ROOT = Path(__file__).parent
 # Label, path, and the permission that makes the link visible.
-NAVIGATION: tuple[tuple[str, str, Permission], ...] = ()
+NAVIGATION: tuple[tuple[str, str, Permission], ...] = (
+    ("Assets", "/assets", Permission.ASSETS_READ),
+    ("Findings", "/findings", Permission.FINDINGS_READ),
+    ("Incidents", "/incidents", Permission.INCIDENTS_READ),
+)
 
 templates = Jinja2Templates(directory=ROOT / "templates")
 templates.env.globals["navigation"] = NAVIGATION
+
+
+def _with_query(request: Request, **changes: object) -> str:
+    """Return the current address with some query parameters changed."""
+    return f"{request.url.path}?{request.url.include_query_params(**changes).query}"
+
+
+def _format_utc(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+templates.env.globals["with_query"] = _with_query
+templates.env.filters["utc"] = _format_utc
 
 _ERROR_TEXT = {
     400: "The request could not be read.",
