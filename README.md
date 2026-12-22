@@ -38,6 +38,28 @@ A standalone manpower planning and budgeting tool with a request form for depart
 cd manpower-planner && node server.js   # http://localhost:4000, request form at /request
 ```
 
+## Security API (`app/main.py`)
+
+A separate FastAPI service with login, role permissions and a hash-chained audit log. The dashboard does not use it. It needs Python 3.11 or later.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+export JWT_SECRET="$(openssl rand -hex 32)"   # keep it: changing it signs everyone out
+python -m app.create_user my-admin admin      # asks for a password
+uvicorn --factory app.main:create_app         # http://localhost:8000
+pytest -q
+```
+
+| Endpoint | Permission |
+|---|---|
+| `POST /login` | Public |
+| `GET /audit` | `audit:read` |
+| `POST /users` | `users:manage` |
+| `PATCH /assets/{id}` | `data:write` (returns 501 until `update_asset` is defined) |
+
+Send the token from `/login` as `Authorization: Bearer <token>`. Users and the audit log are stored in `security.db`, or the file named by `SECURITY_DB_PATH`. Put the service behind HTTPS, and limit login attempts, before exposing it to a network.
+
 ## Quick start (demo mode)
 
 ```bash
