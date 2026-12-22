@@ -1,6 +1,6 @@
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.security.permissions import require
 
@@ -13,7 +13,7 @@ def _hash_record(record: dict) -> str:
 def append_event(store: list, actor: str, action: str, target: str, outcome: str) -> dict:
     prev_hash = store[-1]["hash"] if store else GENESIS_HASH
     record = {
-        "ts": datetime.now(timezone.utc).isoformat(),
+        "ts": datetime.now(UTC).isoformat(),
         "actor": actor,
         "action": action,
         "target": target,
