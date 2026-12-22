@@ -1,13 +1,20 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy import Engine
+from argon2 import PasswordHasher
+from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.config import Settings
 from app.db import build_engine, build_session_factory
+from app.main import create_app
+from app.models import AuditRecord
+from app.security import passwords
 from app.security.audit import AuditSource, AuditTrail
 from tests.databases import POSTGRES_URL, PostgresDatabases, SqliteDatabases
+from tests.helpers import Accounts, Browser
 
 
 @pytest.fixture(scope="session")
@@ -66,3 +73,68 @@ def trail(settings) -> AuditTrail:
 @pytest.fixture
 def source(trail) -> AuditSource:
     return AuditSource(trail, actor_id=1, actor_role="admin", request_id="r-1", source_ip=None)
+
+
+@pytest.fixture(autouse=True)
+def fast_hashing(monkeypatch):
+    """Use cheap argon2 parameters; the algorithm and format stay the same."""
+    cheap = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    monkeypatch.setattr(passwords, "_hasher", cheap)
+    passwords._placeholder_hash.cache_clear()
+
+
+@pytest.fixture
+def travel(monkeypatch):
+    """Move the application's clock forward."""
+    offset = timedelta()
+
+    def move(**delta):
+        nonlocal offset
+        offset += timedelta(**delta)
+
+    monkeypatch.setattr(clock, "utcnow", lambda: datetime.now(UTC) + offset)
+    return move
+
+
+@pytest.fixture
+def app(settings, db, trail):
+    trail.initialise(db)
+    db.commit()
+    return create_app(settings)
+
+
+@pytest.fixture
+def accounts(db) -> Accounts:
+    return Accounts(db)
+
+
+@pytest.fixture
+def browser(app) -> Callable[[], Browser]:
+    return lambda: Browser(app)
+
+
+@pytest.fixture
+def signed_in(browser, accounts) -> Callable[[str], Browser]:
+    """Return a browser that has completed sign-in, MFA included, for a role."""
+
+    def sign_in(role: str) -> Browser:
+        user = accounts.create(role)
+        session = browser()
+        session.sign_in(user.email)
+        return session
+
+    return sign_in
+
+
+@pytest.fixture
+def audit_entries(db):
+    """Read the log as (action, outcome) pairs, or as records."""
+
+    def read(action: str | None = None) -> list[AuditRecord]:
+        db.commit()
+        query = select(AuditRecord).order_by(AuditRecord.id)
+        records = list(db.scalars(query.where(AuditRecord.action == action) if action else query))
+        db.commit()
+        return records
+
+    return read

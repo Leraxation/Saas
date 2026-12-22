@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}Set your password{% endblock %}
+{% block content %}
+<h1>Set your password</h1>
+<p>Your setup token works once.</p>
+<form method="post" action="/setup" class="stack">
+  {{ ui.csrf(csrf_token) }}
+  <label>Setup token <input type="password" name="token" autocomplete="off" maxlength="200" required></label>
+  <label>New password <input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="rule" required></label>
+  <p id="rule" class="muted">At least 12 characters.</p>
+  <button>Set password</button>
+</form>
+{% endblock %}

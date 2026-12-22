@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}Set up your authenticator{% endblock %}
+{% block content %}
+<h1>Set up your authenticator</h1>
+{% if principal.stage != "active" %}<p>Your role requires a second step at sign-in.</p>{% endif %}
+<p>Scan this with an authenticator app, or type the key in by hand.</p>
+<div class="qr" role="img" aria-label="QR code for your authenticator app">{{ qr_svg | safe }}</div>
+<p>Key <code class="wrap">{{ secret }}</code></p>
+<form method="post" action="/mfa/enroll" class="stack">
+  {{ ui.csrf(csrf_token) }}{{ ui.code_field() }}
+  <button>Turn on</button>
+</form>
+{% endblock %}

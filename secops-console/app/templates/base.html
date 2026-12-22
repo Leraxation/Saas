@@ -1,0 +1,39 @@
+{% import "macros.html" as ui %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · SecOps Console</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="brand" href="/">SecOps Console</a>
+    {% if principal %}
+    {% if principal.stage == "active" %}
+    <nav aria-label="Main">
+      {% for label, path, permission in navigation %}
+      {% if principal.can(permission) %}
+      <a href="{{ path }}"{% if request.url.path.startswith(path) %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endif %}
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <div class="who">
+      {% if principal.stage == "active" %}
+      <a href="/account">{{ principal.user.email }}</a>
+      {% endif %}
+      <span class="tag">{{ principal.user.role or "no role" }}</span>
+      <form method="post" action="/logout">{{ ui.csrf(csrf_token) }}<button class="quiet">Sign out</button></form>
+    </div>
+    {% endif %}
+  </header>
+  <main id="main"{% if narrow %} class="narrow"{% endif %}>
+    {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

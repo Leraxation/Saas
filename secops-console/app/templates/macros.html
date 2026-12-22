@@ -1,0 +1,7 @@
+{% macro csrf(token) %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endmacro %}
+
+{% macro code_field() %}
+<label>Six-digit code
+  <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,10}" maxlength="10" required>
+</label>
+{% endmacro %}
