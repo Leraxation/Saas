@@ -24,3 +24,8 @@ public/vision2040/*.jpg
 
 # Frame sequence is generated locally, never committed
 public/vision2040/frames/
+
+# Python
+__pycache__/
+.pytest_cache/
+.ruff_cache/
