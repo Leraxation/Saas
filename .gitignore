@@ -29,3 +29,7 @@ public/vision2040/frames/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.venv/
+
+# Security API database (users and audit log)
+security.db*
