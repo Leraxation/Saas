@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}User created{% endblock %}
+{% block content %}
+<h1>User created</h1>
+<p>Give this setup token to {{ user.email }} over a private channel. They use it at <code>/setup</code> to choose a password.</p>
+<p class="token"><code class="wrap">{{ token }}</code></p>
+<p>It is shown only now, works once, and expires in {{ days }} days. Creating the same user again before then replaces it.</p>
+<p><a href="/admin/users">Back to users</a></p>
+{% endblock %}

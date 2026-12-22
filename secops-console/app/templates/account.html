@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}Your account{% endblock %}
+{% block content %}
+<h1>Your account</h1>
+<section>
+  <h2>Password</h2>
+  <form method="post" action="/account/password" class="stack">
+    {{ ui.csrf(csrf_token) }}
+    <label>Current password <input type="password" name="current_password" autocomplete="current-password" maxlength="128" required></label>
+    <label>New password <input type="password" name="new_password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="rule" required></label>
+    <p id="rule" class="muted">At least 12 characters. Your other sessions will be signed out.</p>
+    <button>Change password</button>
+  </form>
+</section>
+<section>
+  <h2>Authenticator</h2>
+  {% if principal.user.mfa_enabled %}
+  <p>On.{% if mfa_mandatory %} Your role requires it, so removing this one starts setup for a new one.{% endif %}</p>
+  <form method="post" action="/account/mfa/remove" class="stack">
+    {{ ui.csrf(csrf_token) }}{{ ui.code_field() }}
+    <button class="danger">Remove authenticator</button>
+  </form>
+  {% else %}
+  <p>Off. Add one to protect your account if your password leaks.</p>
+  <p><a class="button" href="/mfa/enroll">Set up authenticator</a></p>
+  {% endif %}
+</section>
+{% endblock %}

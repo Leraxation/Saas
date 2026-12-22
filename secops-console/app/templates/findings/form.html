@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% set heading = "Edit " ~ finding.title if finding else "Add finding" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if not assets %}
+<p>A finding belongs to an asset. <a href="/assets/new">Add an asset first</a>.</p>
+{% else %}
+<form method="post" action="/findings{% if finding %}/{{ finding.id }}{% endif %}" class="stack">
+  {{ ui.csrf(csrf_token) }}
+  <label>Title <input name="title" value="{{ finding.title if finding }}" maxlength="200" required></label>
+  <label>Asset <select name="asset_id" required>
+    {% for id, name in assets %}<option value="{{ id }}"{% if id == asset_id %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select></label>
+  <div class="pair">
+    <label>Severity, 0.0 to 10.0 <input type="number" name="severity" min="0" max="10" step="0.1" value="{{ "%.1f" | format(finding.severity) if finding }}" required></label>
+    {% if finding %}<label>Status <select name="status">{{ ui.options(statuses, finding.status) }}</select></label>{% endif %}
+  </div>
+  <label>Description <textarea name="description" maxlength="20000">{{ finding.description if finding }}</textarea></label>
+  <label>Evidence notes <textarea name="evidence_notes" maxlength="20000">{{ finding.evidence_notes if finding }}</textarea></label>
+  <div class="actions"><button>Save finding</button><a href="/findings{% if finding %}/{{ finding.id }}{% endif %}">Cancel</a></div>
+</form>
+{% endif %}
+{% endblock %}

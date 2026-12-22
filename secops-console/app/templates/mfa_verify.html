@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}Enter your code{% endblock %}
+{% block content %}
+<h1>Enter your code</h1>
+<p>Open your authenticator app and enter the current code for SecOps Console.</p>
+<form method="post" action="/mfa" class="stack">
+  {{ ui.csrf(csrf_token) }}{{ ui.code_field() }}
+  <button>Continue</button>
+</form>
+{% endblock %}

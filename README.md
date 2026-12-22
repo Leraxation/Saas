@@ -38,6 +38,10 @@ A standalone manpower planning and budgeting tool with a request form for depart
 cd manpower-planner && node server.js   # http://localhost:4000, request form at /request
 ```
 
+## Bonus: SecOps Console (`secops-console/`)
+
+A standalone Python app for tracking assets, findings, and incidents, with role-based access and a tamper-evident audit log. See [`secops-console/README.md`](secops-console/README.md).
+
 ## Quick start (demo mode)
 
 ```bash

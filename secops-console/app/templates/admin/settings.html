@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+{% if saved %}<p class="notice" role="status">Settings saved.</p>{% endif %}
+<form method="post" action="/admin/settings" class="stack">
+  {{ ui.csrf(csrf_token) }}
+  <label>Failed attempts before an account locks <input type="number" name="lockout_threshold" min="3" max="10" value="{{ values.lockout_threshold }}" required></label>
+  <label>Lockout window in minutes <input type="number" name="lockout_window_minutes" min="5" max="1440" value="{{ values.lockout_window_minutes }}" required></label>
+  <label>Days to keep old sessions and sign-in attempts <input type="number" name="retention_days" min="1" max="365" value="{{ values.retention_days }}" aria-describedby="keep" required></label>
+  <p id="keep" class="muted">Audit entries are always kept. This setting does not affect them.</p>
+  <button>Save settings</button>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+alembic
+argon2-cffi
+cryptography
+email-validator
+fastapi
+httpx
+jinja2
+psycopg[binary]
+pydantic
+pydantic-settings
+pyotp
+python-multipart
+segno
+sqlalchemy
+uvicorn

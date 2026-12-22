@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Assets{% endblock %}
+{% block content %}
+<div class="head"><h1>Assets</h1>{% if principal.can("assets:write") %}<a class="button" href="/assets/new">Add asset</a>{% endif %}</div>
+<form class="filters" role="search">
+  <label>Name or owner <input type="search" name="q" value="{{ query.q or "" }}" maxlength="200"></label>
+  <label>Criticality <select name="criticality">{{ ui.options(levels, query.criticality, "Any") }}</select></label>
+  <label>Environment <select name="environment">{{ ui.options(environments, query.environment, "Any") }}</select></label>
+  <label>Tag <input name="tag" value="{{ query.tag or "" }}" maxlength="50"></label>
+  <button class="quiet">Filter</button>
+</form>
+<div class="scroll"><table>
+  <thead><tr>
+    {{ ui.sort_header(request, query, "name", "Name") }}
+    {{ ui.sort_header(request, query, "owner", "Owner") }}
+    {{ ui.sort_header(request, query, "criticality", "Criticality") }}
+    {{ ui.sort_header(request, query, "environment", "Environment") }}
+    <th scope="col">Tags</th>
+    {{ ui.sort_header(request, query, "updated", "Updated") }}
+  </tr></thead>
+  <tbody>
+  {% for asset in page.items %}
+  <tr>
+    <td><a href="/assets/{{ asset.id }}">{{ asset.name }}</a></td>
+    <td>{{ asset.owner }}</td>
+    <td>{{ ui.level(asset.criticality) }}</td>
+    <td>{{ asset.environment | capitalize }}</td>
+    <td>{% for tag in asset.tags %}<span class="tag">{{ tag.name }}</span> {% endfor %}</td>
+    <td>{{ ui.time(asset.updated_at) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="empty">No assets match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ ui.pager(request, page) }}
+{% endblock %}

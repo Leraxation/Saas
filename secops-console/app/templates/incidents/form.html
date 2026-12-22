@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% set heading = "Edit " ~ incident.title if incident else "Open incident" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<form method="post" action="/incidents{% if incident %}/{{ incident.id }}{% endif %}" class="stack">
+  {{ ui.csrf(csrf_token) }}
+  <label>Title <input name="title" value="{{ incident.title if incident }}" maxlength="200" required></label>
+  <div class="pair">
+    <label>Severity <select name="severity">{{ ui.options(levels, incident.severity if incident else "medium") }}</select></label>
+    <label>Status <select name="status">{{ ui.options(statuses, incident.status if incident else "open") }}</select></label>
+  </div>
+  <label>Linked findings <select name="finding_ids" multiple size="8">
+    {% for finding in findings %}<option value="{{ finding.id }}"{% if finding in linked %} selected{% endif %}>{{ "%.1f" | format(finding.severity) }} · {{ finding.title }} ({{ finding.asset.name }})</option>{% endfor %}
+  </select></label>
+  <p class="muted">Hold Ctrl or Command to choose several.</p>
+  <div class="actions"><button>Save incident</button><a href="/incidents{% if incident %}/{{ incident.id }}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set narrow = true %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<p>{{ message }}</p>
+{% if fields %}<ul>{% for field in fields %}<li>{{ field }}</li>{% endfor %}</ul>{% endif %}
+<p><a href="/">Back to the start page</a></p>
+<p class="muted">Request ID <code>{{ request_id }}</code></p>
+{% endblock %}

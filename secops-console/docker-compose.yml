@@ -1,0 +1,70 @@
+# Only the migrate service receives the database owner's password.
+x-app: &app
+  build: .
+  image: secops-console
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql+psycopg://secops_app:${APP_DB_PASSWORD:?run docker/init-env.sh first}@db/secops
+  SECRET_KEY: ${SECRET_KEY:?run docker/init-env.sh first}
+  AUDIT_ANCHOR_KEY: ${AUDIT_ANCHOR_KEY:?run docker/init-env.sh first}
+
+services:
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: secops_owner
+      POSTGRES_DB: secops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run docker/init-env.sh first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./docker/create-app-role.sh:/docker-entrypoint-initdb.d/create-app-role.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "secops_owner", "-d", "secops"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://secops_owner:${POSTGRES_PASSWORD}@db/secops
+    depends_on:
+      db: { condition: service_healthy }
+
+  seed:
+    <<: *app
+    command: ["python", "-m", "app.seed"]
+    environment:
+      <<: *app-environment
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_SETUP_TOKEN: ${ADMIN_SETUP_TOKEN:-}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      AUDITOR_EMAIL: ${AUDITOR_EMAIL}
+      AUDITOR_SETUP_TOKEN: ${AUDITOR_SETUP_TOKEN:-}
+      AUDITOR_PASSWORD_HASH: ${AUDITOR_PASSWORD_HASH:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      <<: *app-environment
+      BEHIND_TLS: ${BEHIND_TLS:-true}
+      AUDIT_IP_MODE: ${AUDIT_IP_MODE:-truncate}
+      BREACHED_PASSWORD_CHECK: ${BREACHED_PASSWORD_CHECK:-false}
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+      SESSION_ABSOLUTE_HOURS: ${SESSION_ABSOLUTE_HOURS:-8}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-20}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    depends_on:
+      seed: { condition: service_completed_successfully }
+
+volumes:
+  data:

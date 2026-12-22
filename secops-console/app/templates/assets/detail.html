@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ asset.name }}</h1>
+  {% if principal.can("assets:write") %}
+  <div class="actions"><a class="button quiet" href="/assets/{{ asset.id }}/edit">Edit</a>{{ ui.delete_form(csrf_token, "/assets/" ~ asset.id, "Delete this asset?") }}</div>
+  {% endif %}
+</div>
+<dl>
+  <dt>Owner</dt><dd>{{ asset.owner }}</dd>
+  <dt>Criticality</dt><dd>{{ ui.level(asset.criticality) }}</dd>
+  <dt>Environment</dt><dd>{{ asset.environment | capitalize }}</dd>
+  <dt>Tags</dt><dd>{% for tag in asset.tags %}<span class="tag">{{ tag.name }}</span> {% else %}None{% endfor %}</dd>
+  <dt>Added</dt><dd>{{ ui.time(asset.created_at) }}</dd>
+  <dt>Updated</dt><dd>{{ ui.time(asset.updated_at) }}</dd>
+</dl>
+{% if principal.can("findings:read") %}
+<div class="head"><h2>Findings</h2>{% if principal.can("findings:write") %}<a class="button quiet" href="/findings/new?asset_id={{ asset.id }}">Add finding</a>{% endif %}</div>
+{{ ui.finding_table(asset.findings) }}
+{% endif %}
+{% endblock %}

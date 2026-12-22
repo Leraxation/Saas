@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ incident.title }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ incident.title }}</h1>
+  {% if principal.can("incidents:write") %}
+  <div class="actions"><a class="button quiet" href="/incidents/{{ incident.id }}/edit">Edit</a>{{ ui.delete_form(csrf_token, "/incidents/" ~ incident.id, "Delete this incident and its timeline?") }}</div>
+  {% endif %}
+</div>
+<dl>
+  <dt>Severity</dt><dd>{{ ui.level(incident.severity) }}</dd>
+  <dt>Status</dt><dd>{{ incident.status | capitalize }}</dd>
+  <dt>Opened</dt><dd>{{ ui.time(incident.created_at) }}</dd>
+  <dt>Updated</dt><dd>{{ ui.time(incident.updated_at) }}</dd>
+</dl>
+<h2>Linked findings</h2>
+{{ ui.finding_table(incident.findings) }}
+<h2>Timeline</h2>
+<ol class="timeline">
+  {% for comment in incident.comments %}
+  <li><span class="muted">{{ ui.time(comment.created_at) }} · {{ comment.author.email }}</span><p class="prose">{{ comment.body }}</p></li>
+  {% else %}
+  <li class="muted">No comments yet.</li>
+  {% endfor %}
+</ol>
+{% if principal.can("incidents:write") %}
+<form method="post" action="/incidents/{{ incident.id }}/comments" class="stack">
+  {{ ui.csrf(csrf_token) }}
+  <label>Add a comment <textarea name="body" maxlength="5000" required></textarea></label>
+  <button>Add comment</button>
+</form>
+{% endif %}
+{% endblock %}

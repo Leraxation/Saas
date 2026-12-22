@@ -1,0 +1,51 @@
+{% macro csrf(token) %}<input type="hidden" name="csrf_token" value="{{ token }}">{% endmacro %}
+
+{% macro code_field() %}
+<label>Six-digit code
+  <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,10}" maxlength="10" required>
+</label>
+{% endmacro %}
+
+{% macro sort_header(request, query, name, label) %}
+{% set active = query.sort == name %}
+{% set next = "asc" if active and query.direction == "desc" else "desc" %}
+<th scope="col"{% if active %} aria-sort="{{ query.direction }}ending"{% endif %}>
+  <a href="{{ with_query(request, sort=name, direction=next, page=1) }}">{{ label }}{% if active %} <span aria-hidden="true">{{ "↓" if query.direction == "desc" else "↑" }}</span>{% endif %}</a>
+</th>
+{% endmacro %}
+
+{% macro pager(request, page) %}
+<nav class="pages" aria-label="Pages">
+  <span>{% if page.number > 1 %}<a href="{{ with_query(request, page=page.number - 1) }}" rel="prev">Previous</a>{% endif %}</span>
+  <span class="num">Page {{ page.number }} of {{ page.count }}, {{ page.total }} in total</span>
+  <span>{% if page.number < page.count %}<a href="{{ with_query(request, page=page.number + 1) }}" rel="next">Next</a>{% endif %}</span>
+</nav>
+{% endmacro %}
+
+{% macro options(values, selected, blank=None) %}
+{% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+{% for value in values %}<option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ value | capitalize }}</option>{% endfor %}
+{% endmacro %}
+
+{% macro level(value) %}<span class="tag{% if value in ("high", "critical") %} high{% elif value == "medium" %} medium{% endif %}">{{ value | capitalize }}</span>{% endmacro %}
+
+{% macro score(finding) %}<span class="tag num{% if finding.severity >= 7 %} high{% elif finding.severity >= 4 %} medium{% endif %}">{{ "%.1f" | format(finding.severity) }} {{ finding.level | capitalize }}</span>{% endmacro %}
+
+{% macro time(moment) %}<time class="nowrap num" datetime="{{ moment.isoformat() }}">{{ moment | utc }}</time>{% endmacro %}
+
+{% macro delete_form(token, path, question) %}
+<form method="post" action="{{ path }}/delete" data-confirm="{{ question }}">{{ csrf(token) }}<button class="danger">Delete</button></form>
+{% endmacro %}
+
+{% macro finding_table(findings) %}
+<div class="scroll"><table>
+  <thead><tr><th scope="col">Finding</th><th scope="col">Asset</th><th scope="col">Severity</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  {% for finding in findings %}
+  <tr><td><a href="/findings/{{ finding.id }}">{{ finding.title }}</a></td><td>{{ finding.asset.name }}</td><td>{{ score(finding) }}</td><td>{{ finding.status | capitalize }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="empty">No findings.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endmacro %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ finding.title }}{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ finding.title }}</h1>
+  {% if principal.can("findings:write") %}
+  <div class="actions"><a class="button quiet" href="/findings/{{ finding.id }}/edit">Edit</a>{{ ui.delete_form(csrf_token, "/findings/" ~ finding.id, "Delete this finding?") }}</div>
+  {% endif %}
+</div>
+<dl>
+  <dt>Asset</dt><dd><a href="/assets/{{ finding.asset_id }}">{{ finding.asset.name }}</a></dd>
+  <dt>Severity</dt><dd>{{ ui.score(finding) }}</dd>
+  <dt>Status</dt><dd>{{ finding.status | capitalize }}</dd>
+  <dt>Incidents</dt><dd>{% for incident in finding.incidents %}<a href="/incidents/{{ incident.id }}">{{ incident.title }}</a>{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}</dd>
+  <dt>Added</dt><dd>{{ ui.time(finding.created_at) }}</dd>
+  <dt>Updated</dt><dd>{{ ui.time(finding.updated_at) }}</dd>
+</dl>
+<h2>Description</h2><p class="prose">{{ finding.description or "None yet." }}</p>
+<h2>Evidence notes</h2><p class="prose">{{ finding.evidence_notes or "None yet." }}</p>
+{% endblock %}
