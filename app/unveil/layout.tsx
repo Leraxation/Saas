@@ -28,9 +28,9 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Nocturne Vespera — The Unveiling",
+  title: "Nocturne · 458 Italia — The Unveiling",
   description:
-    "A scroll-driven unveiling: a grand tourer under silk, pulled back as you scroll, taken apart and put back together in one continuous shot.",
+    "A scroll-driven unveiling: a Ferrari 458 Italia under silk, uncovered as you scroll, taken apart and put back together in one continuous shot.",
 };
 
 export default function UnveilLayout({ children }: { children: React.ReactNode }) {

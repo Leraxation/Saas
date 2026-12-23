@@ -20,35 +20,37 @@ export const CHAPTER_COPY = {
   reveal: {
     kicker: "02 — The reveal",
     display: "458 Italia",
-    lines: ["Ferrari · 4.5 L V8 · 9,000 rpm", "The car in the photograph, now on the floor."],
+    lines: ["Ferrari · 4.5 L V8 · 9,000 rpm"],
   },
   anatomy: {
     kicker: "03 — Anatomy",
-    lines: ["Three assemblies.", "Nothing hidden behind a bumper."],
+    lines: ["Body, chassis, corners.", "Nothing hidden behind a bumper."],
   },
   assembly: {
     kicker: "04 — Assembly",
-    lines: ["Every part finds its seat.", "Scaglietti-built, Maranello-tuned, one shape."],
+    lines: ["Every part finds its seat.", "One shape again."],
   },
   finale: {
     display: "Nocturne",
-    lines: ["This 458 Italia is on the showroom floor now.", "Rosso Corsa. Yellow calipers. One careful owner."],
+    lines: ["458 Italia in Rosso Corsa, yellow calipers."],
     cta: "Book a viewing",
   },
 };
 
 export type Callout = {
-  anchor: "shell" | "canopy" | "battery" | "wheel" | "splitter" | "tail";
-  side: "left" | "right";
+  /** Key into FILM.anchors (lib/unveil/film-source.ts). */
+  anchor: "body" | "engine" | "cabin" | "wheel";
+  /** Which way the label sits from its point. */
+  side: "left" | "right" | "up";
   title: string;
   detail: string;
 };
 
 export const CALLOUTS: Callout[] = [
-  { anchor: "shell", side: "left", title: "Aluminium body", detail: "Spaceframe and panels built by Scaglietti" },
-  { anchor: "canopy", side: "right", title: "Glasshouse", detail: "Low-rake screen, single wiper" },
-  { anchor: "battery", side: "right", title: "Flat underbody", detail: "4.5 L V8 behind the seats · rear diffuser" },
-  { anchor: "wheel", side: "right", title: "Corner", detail: "20″ forged · yellow calipers · carbon-ceramic discs" },
+  { anchor: "body", side: "left", title: "Aluminium body", detail: "Panels by Scaglietti" },
+  { anchor: "engine", side: "left", title: "4.5 L V8", detail: "570 cv at 9,000 rpm" },
+  { anchor: "cabin", side: "right", title: "Cabin", detail: "Two seats, tan leather" },
+  { anchor: "wheel", side: "up", title: "Corner", detail: "Forged, five double spokes" },
 ];
 
 export const SPECS: Array<{ label: string; value: string; note?: string }> = [
@@ -99,31 +101,31 @@ export const PHOTOS: Photo[] = [
 ];
 
 /**
- * What on this page is real, what is procedural, and what would replace it.
+ * What on this page is real, what is generated, and what would replace it.
  */
 export const ASSET_NOTES: Array<{ what: string; now: string; upgrade: string; where: string }> = [
   {
     what: "The car",
-    now: "A Ferrari 458 Italia glTF by vicent091036 (Sketchfab), as shipped in the three.js examples: 1.08 M vertices, meshopt-compressed to 2.2 MB. Paint, glass and lamps are re-materialled to match the photograph. Check the model's licence before commercial use.",
-    upgrade: "A scan or OEM-grade model of this exact car, with its plate, wheel finish and interior.",
-    where: "lib/unveil/model.ts → CAR_MODEL_URL, MODEL_MANIFEST",
+    now: "AI-rendered from the owner's photograph. The front three-quarter view follows the photo closely; the side view is the image model's reading of the same car.",
+    upgrade: "Photographs of this car from the side, rear and rear three-quarter, so every angle is matched to the real one.",
+    where: "public/unveil/film",
   },
   {
     what: "The cover",
-    now: "Procedural drape: a height field relaxed over the car's triangles and a closed-form GPU displacement that sweeps, folds and flutters. Reversible, weightless, no collisions. It is not a cloth simulation.",
-    upgrade: "A baked simulation (Blender cloth, Houdini Vellum, Marvelous Designer) exported as glTF with per-frame morph targets or as an alembic cache, scrubbed by the same `pull` value.",
-    where: "lib/unveil/cover.ts, lib/unveil/heightfield.ts",
+    now: "Generated footage of a silk cover being drawn off. It looks like cloth because the video model has seen cloth; no physics was simulated.",
+    upgrade: "A filmed cover pull on the real car, or a Houdini or Marvelous Designer simulation over a scan of it.",
+    where: "scripts/cut-unveil-film.sh",
   },
   {
-    what: "The studio",
-    now: "Three.js RoomEnvironment for reflections; procedural floor texture; four lights driven by the timeline.",
-    upgrade: "A real studio HDRI (Poly Haven, CC0, 2k is enough) for the environment map, and a 4k floor normal/roughness set for the stage.",
-    where: "lib/unveil/scene.ts → PMREMGenerator",
+    what: "Under the skin",
+    now: "An illustration. The chassis, engine and suspension are plausible for a 458 but are not this car's actual parts or an engineering reference.",
+    upgrade: "Ferrari workshop or cutaway imagery, licensed, or a CAD-grade 458 model.",
+    where: "public/unveil/film",
   },
   {
     what: "Sound",
     now: "None.",
-    upgrade: "A fabric-slide bed and the V8's idle, started on first interaction and scrubbed with the timeline.",
+    upgrade: "A recording of this car's cold start and idle, and a fabric slide.",
     where: "components/unveil/Unveil.tsx",
   },
 ];

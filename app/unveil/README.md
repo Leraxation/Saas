@@ -1,93 +1,68 @@
 # Nocturne · 458 Italia — The Unveiling
 
-A scroll-controlled, pinned 3D sequence: a Ferrari 458 Italia under a silk cover,
-the cover pulled away as you scroll, the car taken apart into its three
-assemblies and put back together, all in one continuous camera move. Scroll
-back and every frame runs in reverse.
+A pinned, scroll-controlled film: the owner's Ferrari 458 Italia under a silk
+cover, the cover drawn off as you scroll, the camera coming round to its flank,
+the car taken apart and put back together. The scroll position is the playhead:
+stop and it stops, scroll back and it runs backwards.
 
-Route: **`/unveil`**. Single-file build: `npm run build:unveil` →
-`public/unveil-standalone.html`.
+Route: **`/unveil`**. Static build: `npm run build:unveil` →
+`public/unveil-standalone.html` (keep `public/unveil/` next to it).
 
----
+## Where the picture comes from
 
-## What is real and what is procedural
+Every frame is AI-generated from one photograph
+(`public/unveil/reference/ferrari-458.jpg`):
 
-Nothing on this page is loaded from a model library. That is a ceiling as much
-as a feature, and the page says so in its own footer. The table below is the
-hand-off list for a production build.
+1. The photo was composited into the showroom
+   (`public/unveil/showroom/ferrari-458-showroom.webp`), then widened to 16:9.
+2. From that master, three more stills: the car under its cover, the side
+   profile, and the exploded view.
+3. Four clips were rendered between those stills at 2560 × 1440: the pull, the
+   orbit, and two takes of the car coming apart. Each opens and closes on a
+   shared still, so they join into one move. The reassembly is the second
+   take run backwards, and the camera returns along the orbit; clips that
+   generated the return directly let the room's walls morph.
+4. `scripts/cut-unveil-film.sh` cut them into WebP frames.
 
-| Element | Today | External asset that replaces it | Where it plugs in |
-|---|---|---|---|
-| **The car** | `public/unveil/car.glb`: the Ferrari 458 Italia by [vicent091036](https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6) that ships with the three.js examples, Draco-decoded and recompressed with meshopt (13 MB → 2.2 MB). Paint, glass and lamps are re-materialled; wheels are regrouped about their hubs so they roll and steer. **Check the model's licence on Sketchfab before commercial use.** | A scan or OEM-grade model of the owner's exact car. The procedural Vespera (`lib/unveil/car.ts`) remains as the fallback when the file fails to load, or when `CAR_MODEL_URL` is null. | `lib/unveil/model.ts` → `CAR_MODEL_URL`, `MODEL_MANIFEST` |
-| **The cover** | Procedural drape. A height field is rasterised from the car's triangles, relaxed into a taut tent (chamfer distance transform), blurred, wrinkled, and then displaced on the GPU by a closed-form sweep: a hem travels nose → tail, the uncovered fabric folds back, rises into an arc and flutters. Per-vertex normals are rebuilt by finite differences so the fabric lights correctly mid-pull. **It is not a cloth simulation**: nothing collides, nothing has mass, the fabric never catches on a mirror. | A **baked cloth simulation** (Blender cloth, Houdini Vellum, Marvelous Designer) exported as glTF with per-frame morph targets, or an alembic cache (`.abc`, via `three/examples/jsm/loaders` + a morph pipeline). Scrub the bake with the same `pull` scalar. | `lib/unveil/cover.ts` (shader), `lib/unveil/heightfield.ts` (rest shape). Replace `buildCover` with a loader that maps `pull` → morph influence / frame index. |
-| **The studio** | Three.js `RoomEnvironment` through PMREM for reflections; a canvas-drawn floor texture; four lights (top spot, warm key, cold rim spot, hemisphere fill) and a floor ring, all driven by the timeline. | A real **studio HDRI** (Poly Haven, CC0, 2k is plenty) for `scene.environment`; a 4k floor **normal + roughness** set. | `lib/unveil/scene.ts` → the `PMREMGenerator` block and `makeFloorTexture`. |
-| **Sound** | None. | A fabric-slide bed and a two-note sting, started on first interaction, scrubbed with the timeline. | `components/unveil/Unveil.tsx` effect. |
-| **Type** | Syncopate, Manrope, JetBrains Mono via `next/font` (self-hosted at build). | — | `app/unveil/layout.tsx` |
+What that means in practice:
 
----
-
-## How the sequence is built
-
-One GSAP timeline, ten beats long, scrubbed by one `ScrollTrigger` that pins
-the stage for 9 viewport heights (`SCROLL_LENGTH` in `lib/unveil/timeline.ts`).
-
-Every number the scene reads lives in one object, `SceneParams`
-(`lib/unveil/scene.ts`): cover pull, lift and opacity; exploded-view amount;
-lamp intensities; the five light levels; exposure; and the camera rig in
-cylindrical coordinates about its look target. The timeline tweens those
-numbers; the scene turns numbers into a picture every frame. Because the
-scene never decides *when* anything happens, the whole sequence is a pure
-function of scroll position and reverses exactly.
-
-| Beat | Scroll | What happens |
+| Element | Today | What would make it exact |
 |---|---|---|
-| 0.0 – 0.8 | 0 – 8 % | Hold under a single top light. Camera creeps in. |
-| 0.8 – 3.6 | 8 – 36 % | The pull. Key, rim, fill and the floor ring wake as the fabric travels; lamps strike at 27 %; the cover lifts clear and fades. Camera drops from a high frontal to a low raking three-quarter. |
-| 3.8 – 5.4 | 38 – 54 % | The car rolls forward and turns on the stage, wheels turning by the distance covered, while the camera swings around the tail. Rim light dominates. |
-| 5.4 – 7.4 | 54 – 74 % | Anatomy. Body lifts, canopy a little further, skateboard drops, wheels roll outward and spin. Cells glow. Callouts draw out from their parts (anchored every frame by projecting 3D points). |
-| 7.4 – 9.0 | 74 – 90 % | Assembly. Everything returns; camera descends to a low front three-quarter; light warms. |
-| 9.0 – 10 | 90 – 100 % | Finale: the car rolls toward the lens, front wheels steer and square up, headlamps up, wordmark and invitation. |
+| **The car** | Front three-quarter follows the photo closely. The side is the image model's reading of the same car. | Photos of this car from the side, rear and rear three-quarter. |
+| **The cover** | Generated footage. No cloth physics was simulated. | A filmed cover pull, or a Houdini / Marvelous Designer simulation over a scan. |
+| **Chassis and engine** | A plausible illustration, not an engineering reference. | Licensed Ferrari cutaway imagery, or a CAD-grade model. |
+| **Sound** | None. | A recording of the car, and a fabric slide. |
 
-Type is scrubbed too: lines are unmasked with `clip-path` wipes and the
-display words tighten their tracking as they land. Nothing fades in on a
-timer.
+## How it works
 
-### Reduced motion
+`lib/unveil/timeline.ts` is one GSAP timeline, ten beats long, scrubbed by one
+`ScrollTrigger` that pins the stage for 9 viewport heights. It tweens three film
+numbers (`frame`, `zoom`, `keep`) and all the type. `lib/unveil/film.ts` paints the
+still nearest `frame` on a canvas.
 
-With `prefers-reduced-motion: reduce` the scroll scrub becomes immediate (no
-smoothing), the camera stops its ambient sway and the fabric stops fluttering
-on its own. The sequence itself still scrubs; it is user-driven motion.
+- **Loading** is coarse to fine: the ends, then every 32nd frame, every 16th,
+  and so on, then whatever is nearest the playhead. The whole move can be
+  scrubbed long before the last frame lands.
+- **Two sizes**: 2560 px and 1280 px. The player picks by screen width × pixel
+  ratio.
+- **Decoding** happens off the main thread for the ten frames either side of the
+  playhead.
+- **Portrait screens** shrink the frame until the whole car fits, and fade its
+  top and bottom edges into the page.
+- **Reduced motion** removes the scrub smoothing. The film still follows the
+  scroll, because that is motion the reader drives.
 
-### Performance
+## Replacing the footage
 
-- Renders only while the pinned stage is on screen (IntersectionObserver +
-  `visibilitychange`).
-- Device pixel ratio capped at 2; 2048² shadow maps on the key and top lights.
-- Height-field rasterisation is CPU, O(triangles), a few ms for the
-  procedural car; the drape relaxation is two chamfer passes on a 144 × 256
-  grid.
-- The cover is 132 × 236 quads with all displacement in the vertex shader;
-  its shadow uses a matching custom depth material.
+```
+./scripts/cut-unveil-film.sh pull.mp4@0.25-7.95:140 orbit.mp4@0-6.5:110 \
+  explode.mp4@0.1-4.3:72 ~explode2.mp4@0.05-4.4:72
+```
 
----
-
-## Swapping the car model
-
-1. Put the file at `public/unveil/car.glb`. Use meshopt compression
-   (`gltf-transform optimize in.glb out.glb --compress meshopt`): the decoder
-   is bundled with three, so nothing is fetched from a CDN. Draco also works
-   in the Next route but not in the published preview, whose sandbox blocks
-   the decoder download. The preview itself is built from a decoder-free
-   copy (`gltf-transform weld` + `quantize`, ~9 MB) inlined as a data: URI
-   through `window.__UNVEIL_CAR_URL`, since that sandbox cannot serve .glb
-   files or, reliably, WebAssembly.
-2. Make sure node and material names let `MODEL_MANIFEST` find the parts:
-   wheel groups (`wheel_fl` … or `tire|rim_*`), chassis
-   (`chassis|underbody|battery`), glasshouse (`glass`), lamp materials
-   (`projector|headlight`, `taillight`). Unmatched nodes stay with the body.
-3. Set `fitLength` to the real length and `rotationY` so the nose points +Z.
-4. The cover re-rasterises itself from the loaded triangles. Nothing else
-   changes.
+`@start-end` trims, `:n` sets the frame count, `~` runs a clip backwards. Put
+the printed segment numbers into
+`lib/unveil/film-source.ts`, then set the callout `anchors` for the exploded
+frames (x and y as fractions of the frame).
 
 ## Files
 
@@ -95,14 +70,13 @@ on its own. The sequence itself still scrubs; it is user-driven motion.
 app/unveil/            route: layout (fonts), page, stylesheet, this README
 components/unveil/     Unveil.tsx — markup, refs, the one effect that wires it
 lib/unveil/
-  car.ts               procedural Vespera (loft, wells, lamps, wheels, skateboard)
-  cover.ts             drape shader + material patching
-  heightfield.ts       rasteriser, drape relaxation, texture packing
-  scene.ts             renderer, lights, camera rig, params → picture
+  film.ts              frame loader and canvas player
+  film-source.ts       frame count, segments, callout anchors
   timeline.ts          the ten-beat GSAP timeline + ScrollTrigger pin
-  model.ts             optional glTF loader + manifest
   content.ts           copy, specs, asset notes
-  curves.ts            monotone cubic profiles, helpers
-  standalone.tsx       entry for the single-file build
-scripts/build-unveil-standalone.mjs
+  standalone.tsx       entry for the static build
+public/unveil/film/    the frames, 2k/ and 1k/
+scripts/cut-unveil-film.sh, scripts/build-unveil-standalone.mjs
+scripts/pack-unveil-artifact.mjs   the static build with its frames bundled, for
+                       hosts that limit how many files a page may have
 ```

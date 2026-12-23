@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Bundle the Vespera unveiling into one self-contained HTML file.
+ * Bundle the 458 Italia unveiling into one self-contained HTML file.
  *
  *   node scripts/build-unveil-standalone.mjs            → public/unveil-standalone.html
  *   node scripts/build-unveil-standalone.mjs out.html   → wherever you say
  *
- * Same React component, same Three.js scene, same GSAP timeline as the
+ * Same React component, same film, same GSAP timeline as the
  * /unveil route. Fonts come from Google Fonts at runtime (the Next route
- * self-hosts them); everything else is inlined.
+ * self-hosts them); the film frames and photographs load from ./unveil/, so
+ * keep that folder next to the file.
  */
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -27,9 +28,6 @@ const result = await build({
   jsx: "automatic",
   define: {
     "process.env.NODE_ENV": '"production"',
-    // Three's DRACOLoader builds its decoder URLs from import.meta.url; an
-    // IIFE has none, so point it at the matching CDN copy.
-    "import.meta.url": '"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/loaders/DRACOLoader.js"',
   },
   alias: { "@": root },
   logLevel: "warning",
@@ -44,8 +42,9 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nocturne Vespera — The Unveiling</title>
-<meta name="description" content="A scroll-driven unveiling: a grand tourer under silk, pulled back as you scroll, taken apart and put back together in one continuous shot.">
+<title>Nocturne · 458 Italia — The Unveiling</title>
+<meta name="claude:search" content="A cinematic automotive landing page. Scrolling drives a photoreal film of a red Ferrari 458 Italia: a silk cover slides off, the camera moves round, the car separates into body, chassis and wheels, then goes back together. Below it are the specification, photographs and production notes.">
+<meta name="description" content="A scroll-driven unveiling: a Ferrari 458 Italia under silk, uncovered as you scroll, taken apart and put back together in one continuous shot.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Manrope:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">

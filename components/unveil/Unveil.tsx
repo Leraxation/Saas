@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ASSET_NOTES, CALLOUTS, CHAPTER_COPY, MARQUE, PHOTOS, SHOWROOM_PHOTO, SPECS } from "@/lib/unveil/content";
+import { ASSET_NOTES, CALLOUTS, CHAPTER_COPY, MARQUE, PHOTOS, SPECS } from "@/lib/unveil/content";
 import { CHAPTERS } from "@/lib/unveil/timeline";
 
 /**
- * The Vespera unveiling.
+ * The 458 Italia unveiling.
  *
  * Markup and copy live here so the page is server-rendered and readable with
- * scripts off. Motion is wired in one effect: it builds the Three.js scene on
- * the canvas, the GSAP timeline over it, and connects the two with a
- * ScrollTrigger that pins this section. The heavy modules are imported inside
- * the effect so they never land in the server bundle.
+ * scripts off. Motion is wired in one effect: it opens the film on the canvas,
+ * lays the GSAP timeline over it, and connects the two with a ScrollTrigger
+ * that pins this section. Scroll position is the playhead; nothing autoplays.
  */
 /**
  * On a failed load, try the fallback URL once; if that fails too, hide the
@@ -41,9 +40,8 @@ export default function Unveil() {
   const counterRef = useRef<HTMLSpanElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
   const railRef = useRef<HTMLSpanElement>(null);
-  const modelErrorRef = useRef<HTMLSpanElement>(null);
-  const finalePhotoRef = useRef<HTMLImageElement>(null);
-  const [webgl, setWebgl] = useState<"pending" | "ok" | "missing">("pending");
+  const loadRef = useRef<HTMLSpanElement>(null);
+  const [film, setFilm] = useState<"loading" | "ok" | "failed">("loading");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -54,48 +52,55 @@ export default function Unveil() {
     let cleanup: (() => void) | null = null;
 
     (async () => {
-      const [{ UnveilScene }, { buildTimeline }, gsapMod] = await Promise.all([
-        import("@/lib/unveil/scene"),
+      const [{ FilmPlayer }, { FILM }, { buildTimeline }, gsapMod] = await Promise.all([
+        import("@/lib/unveil/film"),
+        import("@/lib/unveil/film-source"),
         import("@/lib/unveil/timeline"),
         import("gsap"),
       ]);
       if (disposed) return;
 
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let scene: InstanceType<typeof UnveilScene>;
+      let player: InstanceType<typeof FilmPlayer>;
       try {
-        scene = new UnveilScene(canvas, { reducedMotion: reduced });
+        player = new FilmPlayer(canvas, FILM);
       } catch (err) {
-        console.warn("[unveil] WebGL unavailable:", err);
-        setWebgl("missing");
+        console.warn("[unveil] film unavailable:", err);
+        setFilm("failed");
         return;
       }
-      setWebgl("ok");
-      pin.dataset.model = "loading";
-      scene.ready.then(() => {
-        if (disposed) return;
-        pin.dataset.model = scene.modelStatus;
-        if (scene.modelStatus !== "failed") canvas.dataset.ready = "true";
-        else if (modelErrorRef.current) modelErrorRef.current.textContent = scene.modelError;
-      });
+      player.onProgress = (n, total) => {
+        if (loadRef.current) loadRef.current.style.transform = `scaleX(${n / total})`;
+        if (n === total) pin.dataset.film = "complete";
+      };
+      player.ready.then(
+        () => {
+          if (disposed) return;
+          canvas.dataset.ready = "true";
+          setFilm("ok");
+        },
+        (err) => {
+          console.warn("[unveil]", err);
+          if (!disposed) setFilm("failed");
+        },
+      );
 
       const ro = new ResizeObserver(([entry]) => {
         const { width, height } = entry.contentRect;
-        scene.resize(width, height);
+        player.resize(width, height);
       });
       ro.observe(pin);
-      scene.resize(pin.clientWidth, pin.clientHeight);
+      player.resize(pin.clientWidth, pin.clientHeight);
 
       const callouts = calloutRefs.current.filter(Boolean) as HTMLDivElement[];
       const chapters = chapterRefs.current;
 
       const ctx = gsapMod.gsap.context(() => {
         buildTimeline(
-          scene.params,
+          player.params,
           {
             trigger: pin,
             cue: cueRef.current,
-            finalePhoto: finalePhotoRef.current,
             chapters: {
               cover: chapters.cover,
               reveal: chapters.reveal,
@@ -116,35 +121,34 @@ export default function Unveil() {
         );
       }, pin);
 
-      // Anchor the callouts to their parts every frame.
-      scene.onFrame = (s) => {
+      // Keep the callouts on their parts as the frame scales and crops.
+      const placeCallouts = () => {
         for (const el of callouts) {
-          const a = s.project(el.dataset.anchor || "");
-          if (!a) continue;
-          el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
-          el.style.opacity = a.visible ? "1" : "0";
+          const a = player.project(el.dataset.anchor || "");
+          if (a) el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
         }
       };
+      player.onFrame = placeCallouts;
 
-      // Only render while the stage is on screen.
+      // Only paint while the stage is on screen.
       const io = new IntersectionObserver(
         ([e]) => {
-          if (e.isIntersecting && !document.hidden) scene.start();
-          else scene.stop();
+          if (e.isIntersecting && !document.hidden) player.start();
+          else player.stop();
         },
         { threshold: 0 },
       );
       io.observe(pin);
-      const onVis = () => (document.hidden ? scene.stop() : scene.start());
+      const onVis = () => (document.hidden ? player.stop() : player.start());
       document.addEventListener("visibilitychange", onVis);
-      scene.start();
+      player.start();
 
       cleanup = () => {
         document.removeEventListener("visibilitychange", onVis);
         io.disconnect();
         ro.disconnect();
         ctx.revert();
-        scene.dispose();
+        player.dispose();
       };
     })();
 
@@ -160,31 +164,22 @@ export default function Unveil() {
 
   return (
     <div className="u-root" ref={rootRef}>
-      <section className="u-pin" ref={pinRef} data-chapter="cover" aria-label="Scroll-driven unveiling of the Vespera">
+      <section className="u-pin" ref={pinRef} data-chapter="cover" aria-label="Scroll-driven unveiling of a Ferrari 458 Italia">
         <canvas ref={canvasRef} className="u-canvas" aria-hidden="true" />
-        <img
-          ref={finalePhotoRef}
-          className="u-finale-photo"
-          src={SHOWROOM_PHOTO.src}
-          alt={SHOWROOM_PHOTO.alt}
-          decoding="async"
-          onError={swapToFallback(SHOWROOM_PHOTO.fallback)}
-        />
         <div className="u-vignette" aria-hidden="true" />
 
-        {webgl === "missing" && (
-          <div className="u-nowebgl" role="status">
-            <p>This stage needs WebGL. The copy below still reads; the car does not.</p>
+        {film === "loading" && (
+          <div className="u-status" role="status">
+            <span className="u-status__bar" aria-hidden="true" />
+            <span>Opening the showroom</span>
           </div>
         )}
-        <div className="u-model u-model--loading" role="status">
-          <span className="u-model__bar" aria-hidden="true" />
-          <span>Loading the 458 Italia</span>
-        </div>
-        <div className="u-model u-model--failed" role="alert">
-          <span>The 3D model could not be loaded. Reload the page to try again.</span>
-          <span className="u-model__err" ref={modelErrorRef} />
-        </div>
+        {film === "failed" && (
+          <div className="u-status" role="alert">
+            <span>The film could not be loaded. Reload the page to try again.</span>
+          </div>
+        )}
+        <span className="u-load" ref={loadRef} aria-hidden="true" />
 
         {/* Chrome */}
         <header className="u-chrome u-chrome--top">
@@ -341,8 +336,8 @@ export default function Unveil() {
             As photographed, <span className="u-h2__thin">and in the showroom</span>
           </h2>
           <p className="u-note">
-            The owner&rsquo;s photograph, and the same car composited into an indoor showroom by an AI image edit. The 3D car
-            above is a model of the same 458 Italia, re-painted to match.
+            The owner&rsquo;s photograph, and the same car composited into an indoor showroom by an AI image edit. The film
+            above was made from these two pictures.
           </p>
         </div>
         <div className="u-photos">
@@ -357,11 +352,11 @@ export default function Unveil() {
         <div className="u-after__head">
           <p className="u-kicker">What you just watched</p>
           <h2 className="u-h2">
-            Procedural, <span className="u-h2__thin">and what would replace it</span>
+            A generated film, <span className="u-h2__thin">and what would make it exact</span>
           </h2>
           <p className="u-note">
-            The car is a real model; the silk, the studio and the lights are built from numbers at load time. The table says
-            what each element is today and the external asset that would take it the rest of the way.
+            Every frame was rendered by AI from the owner&rsquo;s photograph, then tied to your scroll. The cards say what is
+            faithful, what is invented, and which real asset would replace it.
           </p>
         </div>
         <div className="u-notes">
@@ -381,7 +376,7 @@ export default function Unveil() {
 
         <footer className="u-footer">
           <span className="u-wordmark__name">{MARQUE.wordmark}</span>
-          <span>Nocturne Automobili is a fictional showroom. 458 Italia model by vicent091036 via Sketchfab and the three.js examples. The silk is a shader.</span>
+          <span>Nocturne Automobili is a fictional showroom, not affiliated with Ferrari. Film generated by AI from a photograph.</span>
         </footer>
       </section>
     </div>
